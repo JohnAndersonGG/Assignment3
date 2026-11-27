@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo &amp; Trinity’s expenses</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app" v-cloak>
+  <div class="wrap">
+
+    <header class="bar">
+      <h1>Neo &amp; Trinity</h1>
+      <p class="save" role="status">{{ saveState }}</p>
+    </header>
+
+    <!-- ============ Balance ============ -->
+    <section class="balance" :class="balanceClass" aria-label="Current balance">
+      <p class="balance-who">{{ balanceView.who }}</p>
+      <p class="balance-amount" v-if="balanceView.amount">{{ balanceView.amount }}</p>
+      <button type="button" class="link" v-if="balanceView.amount" @click="settleUp">Settle up</button>
+    </section>
+
+    <!-- ============ New / edit expense ============ -->
+    <section id="entry" class="entry" :class="{ editing: editingId }" aria-labelledby="entry-title">
+      <h2 id="entry-title">{{ editingId ? 'Edit expense' : 'New expense' }}</h2>
+
+      <form novalidate autocomplete="off" @submit.prevent="submit" @keydown.enter="onFormEnter" @keydown.esc="onFormEsc">
+
+        <div class="field">
+          <label for="amount">Amount</label>
+          <input id="amount" class="amount" type="text" inputmode="decimal" v-model="draft.amountText"
+                 @input="onAmountInput" placeholder="0.00">
+          <p class="note" v-if="foreignTotal !== null">About BZD {{ L.fmt(foreignTotal) }}</p>
+        </div>
+
+        <fieldset class="choice" id="payer-group" @keydown="onPayerKey">
+          <legend>Paid by</legend>
+          <label><input type="radio" name="payer" value="trinity" v-model="draft.payer"><span><u>T</u>rinity</span></label>
+          <label><input type="radio" name="payer" value="neo" v-model="draft.payer"><span><u>N</u>eo</span></label>
+          <label><input type="radio" name="payer" value="joint" v-model="draft.payer"><span><u>J</u>oint card</span></label>
+          <label class="minor"><input type="radio" name="payer" value="several" v-model="draft.payer"><span><u>S</u>plit…</span></label>
+        </fieldset>
+
+        <div class="sub" v-if="draft.payer === 'several'">
+          <div class="sub-grid">
+            <label for="paid-trinity">Trinity paid</label>
+            <input id="paid-trinity" type="text" inputmode="decimal" v-model="draft.paidTrinity" placeholder="0.00">
+            <label for="paid-neo">Neo paid</label>
+            <input id="paid-neo" type="text" inputmode="decimal" v-model="draft.paidNeo" placeholder="0.00">
+            <label for="paid-joint">Joint card paid</label>
+            <input id="paid-joint" type="text" inputmode="decimal" v-model="draft.paidJoint" placeholder="0.00">
+          </div>
+          <p class="note" v-if="built.paidLeft !== null && Math.abs(built.paidLeft) > 0.004">
+            {{ built.paidLeft > 0 ? L.fmt(built.paidLeft) + ' left to assign' : L.fmt(-built.paidLeft) + ' too much' }}
+          </p>
+        </div>
+
+        <fieldset class="choice" id="for-group" @keydown="onForKey">
+          <legend>For</legend>
+          <label><input type="radio" name="for" value="both" v-model="draft.forMode"><span><u>B</u>oth of us</span></label>
+          <label><input type="radio" name="for" value="trinity" v-model="draft.forMode"><span><u>T</u>rinity</span></label>
+          <label><input type="radio" name="for" value="neo" v-model="draft.forMode"><span><u>N</u>eo</span></label>
+          <label class="minor"><input type="radio" name="for" value="custom" v-model="draft.forMode"><span><u>C</u>ustom…</span></label>
+        </fieldset>
+
+        <div class="sub" v-if="draft.forMode === 'custom'">
+          <div class="sub-grid">
+            <label for="share-trinity">Trinity’s share</label>
+            <input id="share-trinity" type="text" inputmode="decimal" v-model="draft.shareTrinity" placeholder="0.00">
+            <label for="share-neo">Neo’s share</label>
+            <input id="share-neo" type="text" inputmode="decimal" v-model="draft.shareNeo" placeholder="0.00">
+          </div>
+          <p class="note" v-if="built.shareLeft !== null && Math.abs(built.shareLeft) > 0.004">
+            {{ built.shareLeft > 0 ? L.fmt(built.shareLeft) + ' left to assign' : L.fmt(-built.shareLeft) + ' too much' }}
+          </p>
+        </div>
+
+        <div class="details">
+          <div class="field grow">
+            <label for="description">What for <span class="opt">(optional)</span></label>
+            <input id="description" type="text" v-model="draft.description" list="known-descriptions" placeholder="Groceries, rent…">
+            <datalist id="known-descriptions"><option v-for="d in descriptions" :key="d" :value="d"></option></datalist>
+          </div>
+          <div class="field date">
+            <label for="date">Date</label>
+            <input id="date" type="text" v-model="draft.dateText" placeholder="Today"
+                   :class="{ backdated: dateView && dateView.backdated, invalid: !dateView }"
+                   aria-describedby="date-note"
+                   @keydown.up.prevent="stepDate(1)" @keydown.down.prevent="stepDate(-1)">
+          </div>
+          <div class="field cur">
+            <label for="currency">Currency</label>
+            <select id="currency" v-model="draft.currency">
+              <option v-for="(v, code) in L.CURRENCIES" :key="code" :value="code">{{ code }}</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="note rate-line" v-if="draft.currency !== 'BZD'">
+          <label for="rate" class="inline">Exchange rate: 1 {{ draft.currency }} =</label>
+          <input id="rate" class="rate" type="text" inputmode="decimal" v-model="draft.rate" size="6"> BZD
+        </p>
+
+        <p id="date-note" class="note date-note" :class="{ warn: !dateView || dateView.backdated }" v-if="!dateView || dateView.backdated">
+          <template v-if="dateView">{{ dateView.label }} · {{ dateView.rel }}
+            <button type="button" class="link" @click="resetDate">Use today</button></template>
+          <template v-else>I can’t read that date. Try -3, yesterday or 12 sep.</template>
+        </p>
+
+        <div class="summary" :class="{ ready: built.expense }" aria-live="polite">
+          <template v-if="built.expense && preview">
+            <p>{{ preview.sentence }} <strong>{{ preview.change }}.</strong></p>
+          </template>
+          <template v-else>
+            <p v-if="built.errors.length" class="error">{{ built.errors[0] }}</p>
+            <p v-else class="muted">{{ needsText || 'Add an amount, who paid and who it was for.' }}</p>
+          </template>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary">{{ editingId ? 'Save changes' : 'Add expense' }}</button>
+          <button type="button" v-if="editingId" @click="cancelEdit">Cancel</button>
+          <button type="button" class="link danger" v-if="editingId" @click="removeCurrent">Delete</button>
+        </div>
+      </form>
+
+      <p class="toast" role="status" v-if="status || undoStack.length">
+        <span>{{ status }}</span>
+        <button type="button" class="link" v-if="undoStack.length" @click="undo">Undo</button>
+      </p>
+
+      <p class="tip">Keyboard: type the amount, press <kbd>Tab</kbd>, then the underlined letters, then <kbd>Enter</kbd>.
+        <kbd>Esc</kbd> clears, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</p>
+    </section>
+
+    <!-- ============ History ============ -->
+    <section class="history" aria-labelledby="history-title">
+      <h2 id="history-title">Recent expenses</h2>
+
+      <p class="muted" v-if="loaded && !groups.length">Nothing yet. Add your first expense above.</p>
+
+      <div v-for="g in groups" :key="g.key" class="day">
+        <h3>{{ g.label }}</h3>
+        <ul>
+          <li v-for="e in g.items" :key="e.id">
+            <button type="button" class="row" :class="{ current: e.id === editingId }" @click="startEdit(e)">
+              <span class="row-main">
+                <span class="row-title" :class="{ muted: !e.description }">{{ rowView(e).title }}</span>
+                <span class="row-sub">{{ rowView(e).sub }}</span>
+              </span>
+              <span class="row-side">
+                <span class="row-amount">{{ rowView(e).amount }}</span>
+                <span class="row-effect" :class="{ none: rowView(e).none }">{{ rowView(e).effect }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <p class="more" v-if="hiddenCount > 0 || showAll">
+        <button type="button" class="link" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : 'Show ' + hiddenCount + ' older' }}</button>
+      </p>
+    </section>
+
+  </div>
+</div>
+
+<script src="vue.global.prod.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

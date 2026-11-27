@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exercise 1: Fixing the web with CSS</title>
+<style>
+  :root {
+    --ink: #1d232b;
+    --muted: #566170;
+    --line: #d5dbe3;
+    --bg: #fbfbf8;
+    --code-bg: #f0f2f5;
+    --accent: #1f4fa3;
+    --before: #8a3b12;
+    --after: #17683f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 1.0625rem/1.6 Georgia, "Times New Roman", serif;
+  }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .4rem .7rem; z-index: 5; }
+  header, main, footer { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 2rem; }
+  h1, h2, h3, nav, figcaption, dt, .meta {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .4rem; }
+  h2 { font-size: 1.4rem; margin: 0 0 .6rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+  h3 { font-size: 1.05rem; margin: 1.5rem 0 .4rem; }
+  p { max-width: 42rem; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 3px solid #7b9cf4; outline-offset: 2px; }
+
+  nav[aria-label="Table of contents"] {
+    border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1.1rem; margin: 1.2rem 0 2rem;
+    background: #fff;
+  }
+  nav h2 { font-size: 1rem; border: 0; padding: 0; margin: 0 0 .4rem; }
+  nav ol { margin: 0; padding-left: 1.2rem; }
+  nav li { margin: .25rem 0; }
+  nav .tag { color: var(--muted); font-size: .9rem; }
+
+  section.fix { margin: 0 0 3rem; }
+  dl.meta { display: grid; grid-template-columns: 9rem 1fr; gap: .35rem 1rem; margin: .6rem 0 1rem; font-size: .95rem; }
+  dl.meta dt { font-weight: 600; color: var(--muted); }
+  dl.meta dd { margin: 0; }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px;
+    padding: .9rem 1rem; overflow-x: auto; font-size: .92rem; line-height: 1.5; max-width: 100%;
+  }
+  code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  p code, dd code { background: var(--code-bg); padding: .05em .3em; border-radius: 3px; font-size: .9em; }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+  .compare.stack { grid-template-columns: 1fr; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); display: block; background: #fff; }
+  figcaption { font-size: .9rem; color: var(--muted); padding-top: .35rem; }
+  figcaption strong.b { color: var(--before); }
+  figcaption strong.a { color: var(--after); }
+  @media (max-width: 700px) {
+    .compare { grid-template-columns: 1fr; }
+    dl.meta { grid-template-columns: 1fr; gap: 0; }
+    dl.meta dd { margin-bottom: .5rem; }
+  }
+  .note { border-left: 4px solid var(--line); padding: .1rem 1rem; color: var(--muted); max-width: 42rem; }
+  footer { padding-bottom: 3rem; color: var(--muted); font-size: .95rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+
+<header>
+  <h1>Exercise 1: Fixing the web with CSS</h1>
+  <p>I fixed three small usability problems using only CSS. I picked
+    <a href="https://news.ycombinator.com/">Hacker News</a> and
+    <a href="https://www.google.com/">Google</a> because they are simple pages that don’t need a login.</p>
+
+  <nav aria-label="Table of contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#imp-1">Bigger upvote arrows</a> <span class="tag">(Efficiency)</span></li>
+      <li><a href="#imp-2">Easier-to-see links under each story</a> <span class="tag">(Learnability)</span></li>
+      <li><a href="#imp-3">Moving the “I’m Feeling Lucky” button</a> <span class="tag">(Safety)</span></li>
+      <li><a href="#testing">How I tested</a></li>
+    </ol>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ======================= IMPROVEMENT 1 ======================= -->
+<section class="fix" id="imp-1" aria-labelledby="imp-1-title">
+  <h2 id="imp-1-title">1. Bigger upvote arrows</h2>
+
+  <dl class="meta">
+    <dt>Website</dt>
+    <dd><a href="https://news.ycombinator.com/">Hacker News front page</a> (<code>https://news.ycombinator.com/</code>)</dd>
+    <dt>Dimension</dt>
+    <dd><strong>Efficiency</strong></dd>
+    <dt>Problem</dt>
+    <dd>The upvote arrows are tiny, so they are hard to click.</dd>
+  </dl>
+
+  <h3>CSS</h3>
+<pre><code>td.votelinks a[id^="up_"] {
+  display: block;
+  padding: 4px 8px 4px 2px;
+}
+
+td.votelinks .votearrow {
+  width: 16px;
+  height: 16px;
+  background-size: 16px auto;
+  margin: 0;
+}</code></pre>
+
+  <h3>How it helps</h3>
+  <p>Fitts’s law says that bigger buttons are faster to click. I made the clickable area about 4 times bigger
+    (from 14×10 px to 26×24 px), so voting on several stories takes less aiming.</p>
+
+  <h3>Before and after</h3>
+  <div class="compare">
+    <figure>
+      <img src="images/hn-before.png" alt="Hacker News before: very small vote arrows next to each story.">
+      <figcaption><strong class="b">Before.</strong> Tiny arrows.</figcaption>
+    </figure>
+    <figure>
+      <img src="images/hn-after.png" alt="Hacker News after: bigger vote arrows next to each story.">
+      <figcaption><strong class="a">After.</strong> Bigger arrows.</figcaption>
+    </figure>
+  </div>
+  <p class="note">These screenshots show both Hacker News fixes at the same time (this one and the next one).</p>
+</section>
+
+<!-- ======================= IMPROVEMENT 2 ======================= -->
+<section class="fix" id="imp-2" aria-labelledby="imp-2-title">
+  <h2 id="imp-2-title">2. Easier-to-see links under each story</h2>
+
+  <dl class="meta">
+    <dt>Website</dt>
+    <dd><a href="https://news.ycombinator.com/">Hacker News front page</a> (<code>https://news.ycombinator.com/</code>)</dd>
+    <dt>Dimension</dt>
+    <dd><strong>Learnability</strong></dd>
+    <dt>Problem</dt>
+    <dd>The small grey line under each title (points, author, comments) is hard to read.
+      The links in it look the same as the normal text, so you can’t tell what you can click.</dd>
+  </dl>
+
+  <h3>CSS</h3>
+<pre><code>td.subtext,
+td.subtext .subline {
+  font-size: 12px;
+}
+
+td.subtext a:link,
+td.subtext a:visited {
+  color: #3b3b3b;
+  text-decoration: underline;
+}</code></pre>
+
+  <h3>How it helps</h3>
+  <p>An underline is a signifier: it tells you that something is a link. Now new users can see right away
+    that “comments” and the author name are clickable. I also made the text bigger and darker so it is easier to read.</p>
+
+  <h3>Before and after</h3>
+  <div class="compare">
+    <figure>
+      <img src="images/hn-before.png" alt="Before: small grey text under each story title, with links that look like plain text.">
+      <figcaption><strong class="b">Before.</strong> Small grey text, no underlines.</figcaption>
+    </figure>
+    <figure>
+      <img src="images/hn-after.png" alt="After: bigger dark text under each story title, with underlined links.">
+      <figcaption><strong class="a">After.</strong> Bigger, darker, underlined links.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================= IMPROVEMENT 3 ======================= -->
+<section class="fix" id="imp-3" aria-labelledby="imp-3-title">
+  <h2 id="imp-3-title">3. Moving the “I’m Feeling Lucky” button</h2>
+
+  <dl class="meta">
+    <dt>Website</dt>
+    <dd><a href="https://www.google.com/">Google home page</a> (<code>https://www.google.com/</code>)</dd>
+    <dt>Dimension</dt>
+    <dd><strong>Safety</strong></dd>
+    <dt>Problem</dt>
+    <dd>“Google Search” and “I’m Feeling Lucky” look the same and are very close together.
+      If you click the wrong one by accident, Google skips the results and jumps straight to a website.</dd>
+  </dl>
+
+  <h3>CSS</h3>
+<pre><code>form input[name="btnI"][type="submit"] {
+  margin-left: 56px;
+  border: 2px dashed #d98a00;
+}</code></pre>
+
+  <h3>How it helps</h3>
+  <p>This helps prevent slips (clicking the wrong thing by accident). I moved the Lucky button farther away
+    from the Search button and gave it a dashed orange border, so the two buttons no longer look alike.</p>
+
+  <h3>Before and after</h3>
+  <div class="compare stack">
+    <figure>
+      <img src="images/google-before.png" alt="Google home page before: the two buttons look the same and are close together.">
+      <figcaption><strong class="b">Before.</strong> Same look, close together.</figcaption>
+    </figure>
+    <figure>
+      <img src="images/google-after.png" alt="Google home page after: the Lucky button has a dashed orange border and is farther from the Search button.">
+      <figcaption><strong class="a">After.</strong> Lucky button moved away, with a dashed border.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================= TESTING ======================= -->
+<section class="fix" id="testing" aria-labelledby="testing-title">
+  <h2 id="testing-title">How I tested</h2>
+  <p>I opened each page, pasted my CSS into the console using the line from the assignment, and checked that it worked.
+    I didn’t use <code>!important</code>, JavaScript, or any HTML changes.</p>
+  <p class="note">Screenshots were taken on 27 November 2026. These sites can change, so they may look different later.</p>
+</section>
+
+</main>
+
+<footer>
+  <p><a href="#main">Back to top</a></p>
+</footer>
+</body>
+</html>

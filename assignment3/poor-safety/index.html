@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exercise 3: Poor safety example (Pastebin)</title>
+<style>
+  :root { --ink: #1d232b; --muted: #566170; --line: #d5dbe3; --bg: #fbfbf8; --accent: #1f4fa3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 Georgia, "Times New Roman", serif; }
+  header, main, footer { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 2rem; }
+  h1, h2, figcaption, .meta { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.35rem; margin: 2.2rem 0 .5rem; padding-top: .9rem; border-top: 2px solid var(--ink); }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 3px solid #7b9cf4; outline-offset: 2px; }
+  ul { padding-left: 1.3rem; max-width: 42rem; }
+  li { margin: .45rem 0; }
+  figure { margin: 1rem 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); display: block; }
+  figcaption { font-size: .9rem; color: var(--muted); padding-top: .35rem; }
+  .meta { font-size: .95rem; color: var(--muted); }
+  .note { border-left: 4px solid var(--line); padding: .1rem 1rem; color: var(--muted); max-width: 42rem; }
+  footer { padding-bottom: 3rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Exercise 3: A poor-safety example</h1>
+  <p class="meta">Pastebin, “New Paste” form, seen as a logged-out visitor on 27 November 2026.</p>
+</header>
+
+<main>
+
+  <section aria-labelledby="example-title">
+    <h2 id="example-title">The example</h2>
+    <p><strong>URL:</strong> <a href="https://pastebin.com/">https://pastebin.com/</a></p>
+
+    <figure>
+      <img src="images/pastebin-settings.png"
+           alt="Pastebin's Optional Paste Settings: Paste Expiration is set to Never and Paste Exposure is set to Public. Below is the Create New Paste button, and below that a notice saying that, not being logged in, you cannot edit or delete anything you paste.">
+      <figcaption>The settings under the text box. The defaults are <em>Paste Expiration: Never</em> and <em>Paste Exposure: Public</em>.
+        The notice that guests cannot edit or delete pastes sits <em>below</em> the Create New Paste button.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="images/pastebin-feed.png"
+           alt="The top of the Pastebin page: the empty New Paste text box with a Public Pastes list on its right showing recently posted pastes.">
+      <figcaption>The same page, further up. Beside the empty text box is a live “Public Pastes” list of what other people just posted.</figcaption>
+    </figure>
+    <p class="note">I did not submit a paste to test the behaviour, so what follows is based on what the form shows.</p>
+  </section>
+
+  <section aria-labelledby="like-title">
+    <h2 id="like-title">I Like…</h2>
+    <ul>
+      <li>It does one job: paste text, get a link, with no account or setup.</li>
+      <li>The big empty text box is an obvious starting point, so the main action is clear.</li>
+      <li>The settings are labelled in plain rows, so each choice has its own labelled control.</li>
+      <li>Useful ideas exist in the form: password protection, expiry times, and “Burn after read”.</li>
+      <li>Syntax highlighting is a nice touch for people sharing code.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="wish-title">
+    <h2 id="wish-title">I Wish…</h2>
+    <ul>
+      <li>The defaults were safe. Out of the box a paste is <strong>public and never expires</strong>, the riskiest combination.</li>
+      <li>“Public” and “Never” were flagged as the risky choices. Today they sit in the same plain grey dropdowns as harmless ones like Category: “None”.</li>
+      <li>The safety settings were not filed under “Optional Paste Settings”. Calling them optional tells people they can skip them, and then the risky defaults apply.</li>
+      <li>The safety settings were visible without scrolling. On a laptop-sized window they begin near the bottom of the first screen,
+        “Paste Exposure” sits right at the bottom edge, and the Create New Paste button is off-screen until you scroll.</li>
+      <li>The warning “you can not edit or delete anything you paste” came <em>before</em> the button, not after it. Today it appears under Create New Paste, in small
+        text, when the decision has already been made.</li>
+      <li>I could tell what the button will do. “Create New Paste” says nothing about publishing, and I saw no confirmation step on the form.</li>
+      <li>The wording was clearer. “Exposure” is jargon, and “Never” does not say what never happens (it means never expires).</li>
+      <li>The risky settings stood out more than the marketing. The bright red “NEW” badges on Password and Burn after read draw the eye faster than Public and Never do.</li>
+      <li>The form helped with the classic mistake of pasting passwords or API keys. I saw no warning about this anywhere on the form.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="whatif-title">
+    <h2 id="whatif-title">What If…</h2>
+    <ul>
+      <li><strong>Safe defaults.</strong> New pastes default to <em>Unlisted</em> with a limited lifetime (say one week). Public and Never become deliberate choices.</li>
+      <li><strong>Move the decision next to the button.</strong> Show visibility as three radio buttons with plain-language descriptions:
+        “Anyone can find it”, “Only people with the link”, “Only me”.</li>
+      <li><strong>Let the button tell the truth.</strong> The label changes with the settings, such as “Publish for everyone, forever” or “Create private link”, so the outcome is visible before clicking.</li>
+      <li><strong>Warn guests up front.</strong> Put “You won’t be able to edit or delete this” above the button, and offer a secret delete link after posting.</li>
+      <li><strong>Add a short undo.</strong> After posting, offer “Undo” for about ten seconds before the paste goes live in the public list.</li>
+      <li><strong>Catch likely secrets.</strong> If the text looks like a private key, password or access token, show a warning and suggest Private or Burn after read.</li>
+      <li><strong>Make risk visible.</strong> Use an icon and colour for the exposure level (a globe for public, a lock for private) so the current setting is obvious at a glance.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <p class="meta"><a href="#">Back to top</a></p>
+</footer>
+</body>
+</html>
